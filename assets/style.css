@@ -116,3 +116,11 @@ svg:not([width]){width:18px;height:18px;flex:none;vertical-align:-3px}
 @media(max-width:900px){.orgg{grid-template-columns:1fr}}
 
 html,body{overflow-x:hidden}.main{min-width:0;overflow-x:clip}
+
+.lg{min-height:100vh;display:grid;place-items:center;background:linear-gradient(160deg,#0a1b5e,#1668ff);padding:20px;font-family:Inter,system-ui,sans-serif}
+.lgc{background:#fff;border-radius:16px;padding:32px 28px;width:100%;max-width:380px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.lgc h1{margin:10px 0 0;font-size:22px;color:#0a1b5e}.lgs{margin:2px 0 18px;color:#64748b}
+.lgc form{text-align:left;display:grid;gap:8px}.lgc label{font-size:12.5px;font-weight:600;color:#334155}
+.lgc input{padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px}
+.lgc .btn{margin-top:8px}.lgl{text-align:center;font-size:13px;color:#1668ff;margin-top:6px}
+.lgm{margin-top:12px;color:#b42318;font-size:14px;min-height:18px}

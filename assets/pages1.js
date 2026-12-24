@@ -13,7 +13,7 @@ function revenueByMonth(months){return months.map(o=>{let s=0;D().pay.forEach(p=
 function admByMonth(months){return months.map(o=>D().stu.filter(s=>inM(s.enrolled,o)).length)}
 const toLocal=iso=>{const d=new Date(iso);const p=n=>String(n).padStart(2,'0');return{d:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),t:p(d.getHours())+':'+p(d.getMinutes())}};
 const fromLocal=(d,t)=>d?new Date(d+'T'+(t||'10:00')).toISOString():null;
-window.H1={admitted:(a,b)=>D().adm.filter(x=>['Admitted','Enrolled'].includes(x.status)&&new Date(x.date)>=a&&new Date(x.date)<=b),lead,cl,actBtns,toLocal,fromLocal,sparkM,revenueByMonth,admByMonth};
+window.importV1=importV1;window.H1={admitted:(a,b)=>D().adm.filter(x=>['Admitted','Enrolled'].includes(x.status)&&new Date(x.date)>=a&&new Date(x.date)<=b),lead,cl,actBtns,toLocal,fromLocal,sparkM,revenueByMonth,admByMonth};
 
 /* ---------- Dashboard ---------- */
 PAGES['']={title:'Dashboard',render(root){

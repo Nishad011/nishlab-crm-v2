@@ -127,7 +127,7 @@ function seed(){
 const Store={
  d:null,
  load(){try{const s=localStorage.getItem(KEY);if(s){this.d=JSON.parse(s);return}}catch(e){}this.d=seed();this.save()},
- save(){try{localStorage.setItem(KEY,JSON.stringify(this.d))}catch(e){}},
+ save(){try{const x=window.NL_LIVE?Object.assign({},this.d,{leads:[],fus:[],enq:[],staff:[]}):this.d;localStorage.setItem(KEY,JSON.stringify(x))}catch(e){}},
  reset(){try{localStorage.removeItem(KEY)}catch(e){}this.d=seed();this.save()},
  nextId(prefix,arr,start){let m=start;arr.forEach(x=>{const n=parseInt(String(x.id).replace(/\D/g,''),10);if(n>m)m=n});return prefix+(m+1)}
 };
