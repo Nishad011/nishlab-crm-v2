@@ -16,13 +16,13 @@ async function boot(){
   if(started)return;started=true;screen('Checking access…',false);
   try{
    const me=await db.collection('users').doc(u.uid).get();const m=me.exists?me.data():{};
-   if(m.role!=='admin'||m.isApproved===false){screen('This CRM is for admins only. Your account ('+esc(u.email)+') does not have access.<br><a href="#" id="lgo2" class="lgl">Log out</a>',false);document.getElementById('lgo2').onclick=e=>{e.preventDefault();NLAuth.logout()};return}
-   screen('Loading leads…',false);
+   if(m.role!=='admin'||m.isApproved===false){screen('This CRM is for admins only.<br>Logged in as <b>'+esc(u.email)+'</b> · role in database: <b>'+esc(m.role||'none')+'</b>'+(me.exists?'':' (no user record found)')+'<br>Log out and use your admin login.<br><a href="#" id="lgo2" class="lgl">Log out</a>',false);document.getElementById('lgo2').onclick=e=>{e.preventDefault();NLAuth.logout()};return}
+   screen('Loading leads…',false);var tm=setTimeout(function(){var e=document.getElementById('lgm');if(e&&/Loading/.test(document.body.innerText))e.innerHTML='Still loading… Firebase may be blocked by an ad-blocker, VPN or network. Try another network or turn the blocker off for this site.'},15000);
    const us=await db.collection('users').get();const names={};us.docs.forEach(d=>names[d.id]=d.data().name||'');
    const ls=await db.collection('leads').get();
    const arr=ls.docs.map(d=>{const x=d.data(),t=v=>v&&v.toDate?v.toDate().toISOString():(v||'');return{phone:String(d.id).replace(/\D/g,''),name:x.name||'',course:x.course||'',stage:x.stage||'new',source:x.source||'',assignee:names[x.assignedTo]||'',email:x.email||'',city:x.city||'',created:t(x.createdAt),updated:t(x.updatedAt),next:t(x.nextFollowUp),note:x.lastNote||'',contacts:x.contactCount||0}}).filter(l=>l.course!=='Intern / Counsellor applicant');
-   window.NL_LIVE=true;importV1(arr,true);NL.Store.save();document.body.innerHTML='';startApp();
-  }catch(e){started=false;screen('Could not load data: '+esc(e.code||e.message)+'<br><a href="#" id="lgo2" class="lgl">Log out</a>',false);const l=document.getElementById('lgo2');if(l)l.onclick=ev=>{ev.preventDefault();NLAuth.logout()}}
+   clearTimeout(tm);window.NL_LIVE=true;importV1(arr,true);NL.Store.save();document.body.innerHTML='';startApp();
+  }catch(e){try{clearTimeout(tm)}catch(x){}console.error('NL load error',e);started=false;screen('Could not load data: '+esc(e.code||e.message)+'<br><a href="#" id="lgo2" class="lgl">Log out</a>',false);const l=document.getElementById('lgo2');if(l)l.onclick=ev=>{ev.preventDefault();NLAuth.logout()}}
  });
  function showLogin(){screen('',true);const f=document.getElementById('lgf'),m=document.getElementById('lgm');
   f.onsubmit=async e=>{e.preventDefault();m.textContent='';const b=document.getElementById('lgb');b.disabled=true;b.textContent='Logging in…';
