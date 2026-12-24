@@ -77,9 +77,37 @@ function moreLead(id,done){const l=lead(id);const o=modal(l.name,'<div class="fo
   if(x==='conv'){l.status='Converted';S.save();close();done&&done();toast(l.name+' marked as converted')}
   if(x==='del'){if(confirm('Delete '+l.name+'?')){D().leads=D().leads.filter(z=>z.id!==id);S.save();close();done&&done();toast('Lead deleted')}}})}
 function parseCSV(t){const rows=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){c+='"';i++}else if(ch==='"')q=false;else c+=ch}else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';if(r.some(x=>x.trim()))rows.push(r);r=[]}else c+=ch}if(c||r.length){r.push(c);if(r.some(x=>x.trim()))rows.push(r)}return rows}
-function importLeads(done){const o=modal('Import leads','<p style="color:var(--mut);margin-top:0">Upload a CSV with columns: <b>name, phone, email, course, source</b> (header row required). Duplicates (same phone) are skipped.</p><input type="file" id="imf" accept=".csv,text/csv" class="fi"><p><a href="#" id="smp">Download sample CSV</a></p><div id="imr"></div>','<button class="btn" data-x>Close</button>');
+
+/* ---------- Import from old CRM (v1) ---------- */
+function importV1(arr,clear){
+ const MS={new:'New',followup:'Follow-up',noanswer:'Contacted',interested:'Interested',demo:'Interested',lost:'Not Interested'};
+ const MC={'Advanced SolidWorks – SPM Design Engineering':'SolidWorks – SPM','SolidWorks Complete':'SolidWorks Essentials','AutoCAD Complete':'AutoCAD 2D','ANSYS Complete':'ANSYS Workbench','CATIA V5':'CATIA V5'};
+ const MSRC={'WhatsApp ad':'WhatsApp Ads','Workshop page':'College Workshop'};
+ const d=D();let cleared=false;
+ if(clear){d.leads=[];d.fus=[];d.enq=[];cleared=true}
+ const have=new Set(d.leads.map(l=>UI.clean(l.phone)));let added=0,skip=0,fus=0;
+ const fmt=n=>{n=String(n).replace(/\D/g,'');return n.length===12&&n.slice(0,2)==='91'?'+91 '+n.slice(2,7)+' '+n.slice(7):'+'+n};
+ arr.forEach(x=>{const dg=String(x.phone||'').replace(/\D/g,'');if(!dg||have.has(UI.clean(fmt(dg)))){skip++;return}have.add(UI.clean(fmt(dg)));
+  const course=MC[x.course]||'';const notes=[];
+  if(x.course&&!MC[x.course])notes.push({t:x.created||new Date().toISOString(),txt:'Interested in: '+x.course});
+  if(x.note)notes.push({t:x.updated||x.created||new Date().toISOString(),txt:x.note});
+  if(x.stage==='noanswer')notes.push({t:x.updated||x.created,txt:'Old CRM stage: No answer'});
+  if(x.stage==='demo')notes.push({t:x.updated||x.created,txt:'Old CRM stage: Demo booked'});
+  notes.push({t:new Date().toISOString(),txt:'Imported from Nishlab CRM v1'+(x.contacts?' · contacts made: '+x.contacts:'')});
+  const nx=x.next&&/^\d{4}-\d{2}-\d{2}/.test(x.next)?new Date(x.next.slice(0,10)+'T10:00:00').toISOString():null;
+  const l={id:S.nextId('L',d.leads,0),name:x.name||'No name',phone:fmt(dg),email:x.email||'',course,status:MS[x.stage]||'New',source:MSRC[x.source]||'WhatsApp Ads',assignee:x.assignee||'Unassigned',campaign:'',mode:'Live Online',batch:'Next Upcoming Batch',qualification:'',current:'',created:x.created||new Date().toISOString(),notes:notes.reverse(),tasks:[],next:nx,wa:fmt(dg),city:x.city||''};
+  d.leads.push(l);added++;
+  if(nx){d.fus.push({id:S.nextId('F',d.fus,0),leadId:l.id,name:l.name,course:l.course,outcome:l.status==='New'?'New':'Follow-up',priority:'Medium',type:'WhatsApp',due:nx,last:'Imported',done:false,assignee:l.assignee});fus++}});
+ d.leads.sort((a,b)=>String(b.created).localeCompare(String(a.created)));
+ const names=[...new Set(d.leads.map(l=>l.assignee).filter(Boolean))];d.staff=[...new Set([...(d.staff||[]),...names])];
+ d.staff.forEach(s=>{if(!NL.STAFF.includes(s))NL.STAFF.push(s)});
+ return{added,skip,fus,cleared}}
+function importLeads(done){const o=modal('Import leads','<p style="color:var(--mut);margin-top:0">Upload a CSV, or the <b>nishlab-crm-v1-leads.json</b> file exported from the old CRM. CSV columns: <b>name, phone, email, course, source</b> (header row required). Duplicates (same phone) are skipped.</p><input type="file" id="imf" accept=".csv,text/csv,.json,application/json" class="fi"><label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="imclr" checked> Remove demo leads, follow-ups and enquiries first (only for the old-CRM .json file)</label><p><a href="#" id="smp">Download sample CSV</a></p><div id="imr"></div>','<button class="btn" data-x>Close</button>');
  o.querySelector('#smp').onclick=e=>{e.preventDefault();csv('leads-sample.csv',[['name','phone','email','course','source'],['Sample Student','+91 90000 00000','sample@gmail.com','AutoCAD 2D','WhatsApp Ads']])};
- o.querySelector('#imf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const rows=parseCSV(String(rd.result));if(rows.length<2){o.querySelector('#imr').textContent='No data rows found';return}
+ o.querySelector('#imf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{if(/\.json$/i.test(f.name)){let j;try{j=JSON.parse(String(rd.result))}catch(er){o.querySelector('#imr').textContent='Not a valid JSON file';return}
+   if(!j||j.source!=='nishlab-crm-v1'||!Array.isArray(j.leads)){o.querySelector('#imr').textContent='This JSON is not an old-CRM export';return}
+   const r=importV1(j.leads,o.querySelector('#imclr').checked);S.save();o.querySelector('#imr').innerHTML='<b style="color:var(--green)">Imported '+r.added+' leads</b>'+(r.skip?' · skipped '+r.skip+' duplicates':'')+' · '+r.fus+' follow-ups created'+(r.cleared?' · demo leads removed':'');done&&done();return}
+   const rows=parseCSV(String(rd.result));if(rows.length<2){o.querySelector('#imr').textContent='No data rows found';return}
   const h=rows[0].map(x=>x.trim().toLowerCase()),ix=k=>h.indexOf(k);if(ix('name')<0||ix('phone')<0){o.querySelector('#imr').textContent='CSV needs "name" and "phone" columns';return}
   const have=new Set(D().leads.map(l=>UI.clean(l.phone)));let added=0,skip=0;rows.slice(1).forEach(r=>{const ph=(r[ix('phone')]||'').trim(),nm=(r[ix('name')]||'').trim();if(!nm||!ph||have.has(UI.clean(ph))){skip++;return}have.add(UI.clean(ph));const c=(r[ix('course')]||'').trim();
    D().leads.unshift({id:S.nextId('L',D().leads,0),name:nm,phone:ph,email:(r[ix('email')]||'').trim(),course:CN.includes(c)?c:'SolidWorks – SPM',status:'New',source:NL.SOURCES.includes((r[ix('source')]||'').trim())?r[ix('source')].trim():'Website Form',assignee:'Nishad',campaign:'',mode:'Live Online',batch:'Next Upcoming Batch',qualification:'',current:'',created:new Date().toISOString(),notes:[{t:new Date().toISOString(),txt:'Imported from CSV'}],tasks:[],next:null});added++});

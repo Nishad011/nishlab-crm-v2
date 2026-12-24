@@ -132,5 +132,5 @@ const Store={
  nextId(prefix,arr,start){let m=start;arr.forEach(x=>{const n=parseInt(String(x.id).replace(/\D/g,''),10);if(n>m)m=n});return prefix+(m+1)}
 };
 window.NL={Store,COURSES,SOURCES,STAFF,ini,at,DAY,pick};
-Store.load();
+Store.load();(Store.d.staff||[]).forEach(s=>{if(!STAFF.includes(s))STAFF.push(s)});
 })();
